@@ -1,0 +1,90 @@
+# ===================================================================
+# DEVBANK — Docker Compose
+# Serviços: PostgreSQL + pgAdmin + API (opcional)
+# ===================================================================
+
+services:
+
+  # -----------------------------------------------------------------
+  # PostgreSQL
+  # -----------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: devbank-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-karebs_devbank}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-root}
+    ports:
+      - "5432:5432"
+    volumes:
+      - devbank_postgres_data:/var/lib/postgresql/data
+    networks:
+      - devbank-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-karebs_devbank}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # -----------------------------------------------------------------
+  # pgAdmin — Interface web para o banco (apenas dev)
+  # Acesso: http://localhost:5050
+  # Login: admin@devbank.com / root
+  # -----------------------------------------------------------------
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: devbank-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@devbank.com
+      PGADMIN_DEFAULT_PASSWORD: root
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    ports:
+      - "5050:80"
+    volumes:
+      - devbank_pgadmin_data:/var/lib/pgadmin
+    networks:
+      - devbank-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # -----------------------------------------------------------------
+  # API — Descomente quando quiser rodar a aplicação em container
+  # Por padrão rode a API direto na IDE durante desenvolvimento
+  # -----------------------------------------------------------------
+  # api:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: devbank-api
+  #   restart: unless-stopped
+  #   environment:
+  #     SPRING_PROFILES_ACTIVE: prod
+  #     DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-karebs_devbank}
+  #     DB_USER: ${POSTGRES_USER:-postgres}
+  #     DB_PASS: ${POSTGRES_PASSWORD:-postgres}
+  #     EXCHANGE_API_KEY: ${EXCHANGE_API_KEY}
+  #   ports:
+  #     - "8080:8080"
+  #   networks:
+  #     - devbank-network
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+
+# ===================================================================
+# Volumes e Networks
+# ===================================================================
+volumes:
+  devbank_postgres_data:
+    driver: local
+  devbank_pgadmin_data:
+    driver: local
+
+networks:
+  devbank-network:
+    driver: bridge

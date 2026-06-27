@@ -26,6 +26,12 @@ public class BusinessException extends RuntimeException {
         this.errorCode = errorCode;
     }
 
+    public BusinessException(String message) {
+        super(message);
+        this.userMessage = message;
+        this.errorCode = "BUSINESS_ERROR";
+    }
+
     public String getUserMessage() {
         return userMessage;
     }
